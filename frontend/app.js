@@ -51,12 +51,13 @@ el("authForm").onsubmit = async e => {
     const out = node("button", "plain", "Sign out");
     out.onclick = () => {
       if (busy) return;
-      token = ""; history = []; el("messages").replaceChildren(); el("account").replaceChildren();
+      stopTracking(); drawOrder(null); token = ""; history = []; el("messages").replaceChildren(); el("account").replaceChildren();
       el("workspace").hidden = true; el("auth").hidden = false; form.reset();
     };
     el("account").append(out);
     message("genie", "Hi! What would you like to eat today?");
     await refreshCart();
+    await loadLatestOrder().catch(() => {});
   } catch (err) { el("authError").textContent = err.message; }
 };
 el("chatForm").onsubmit = async e => {
@@ -88,6 +89,7 @@ el("chatForm").onsubmit = async e => {
         } else if (event === "tool_call") { reply = null; }
 
         else if (event === "cart") renderCart(data);
+        else if (event === "order") startTracking(data);
         else if (event === "done") { history = data.messages; done = true; if (reply) formatReply(reply); }
         else if (event === "error") throw new Error(data.message);
       }
@@ -115,3 +117,77 @@ document.querySelectorAll("[data-prompt]").forEach(button => {
     input.focus();
   });
 });
+
+const orderStages = [
+  ["PLACED", "Order placed"],
+  ["ACCEPTED", "Accepted"],
+  ["PREPARING", "Preparing"],
+  ["OUT_FOR_DELIVERY", "Out for delivery"],
+  ["DELIVERED", "Delivered"]
+];
+let trackedId = "", trackerTimer = null, trackingVersion = 0;
+function stopTracking() {
+  trackingVersion++;
+  trackedId = "";
+  if (trackerTimer !== null) clearTimeout(trackerTimer);
+  trackerTimer = null;
+}
+function drawOrder(order) {
+  const root = el("trackerContent");
+  root.replaceChildren();
+  if (!order) {
+    root.append(node("p", "trackerEmpty", "Your latest order will appear here after you place it."));
+    return;
+  }
+  root.append(node("div", "trackerRestaurant", order.restaurant_name || "Twiggy order"));
+  root.append(node("div", "trackerMeta", "Order #" + String(order.id).slice(-6) + " · ₹" + order.total));
+  if (order.status === "CANCELLED") {
+    root.append(node("p", "trackerCancelled", "Order cancelled"));
+    return;
+  }
+  const current = orderStages.findIndex(([status]) => status === order.status);
+  const list = node("ol", "trackerSteps");
+  orderStages.forEach(([status, label], index) => {
+    const step = node("li", index < current ? "complete" : index === current ? "current" : "");
+    if (index === current) step.setAttribute("aria-current", "step");
+    step.append(node("span", "stepDot", index < current ? "✓" : String(index + 1)), node("span", "", label));
+    list.append(step);
+  });
+  root.append(list);
+  if (order.eta_minutes != null && current < orderStages.length - 1) {
+    root.append(node("div", "trackerMeta", "Estimated delivery · " + order.eta_minutes + " min"));
+  }
+}
+function startTracking(order) {
+  stopTracking();
+  if (!order?.id) { drawOrder(null); return; }
+  trackedId = order.id;
+  const version = trackingVersion;
+  drawOrder(order);
+  const finished = status => status === "DELIVERED" || status === "CANCELLED";
+  async function poll() {
+    if (!token || version !== trackingVersion) return;
+    try {
+      const response = await fetch("/api/orders/" + encodeURIComponent(trackedId), { headers: headers(), cache: "no-store" });
+      if (!response.ok) throw new Error("Tracker unavailable");
+      const updated = await response.json();
+      if (version !== trackingVersion) return;
+      drawOrder(updated);
+      if (finished(updated.status)) return;
+    } catch {
+      if (version !== trackingVersion) return;
+      const root = el("trackerContent");
+      if (!root.querySelector(".trackerRetry")) root.append(node("p", "trackerRetry", "Updating paused. Retrying shortly."));
+    }
+    if (version === trackingVersion) trackerTimer = setTimeout(poll, 8000);
+  }
+  if (!finished(order.status)) trackerTimer = setTimeout(poll, 8000);
+}
+async function loadLatestOrder() {
+  const session = token, version = trackingVersion;
+  const response = await fetch("/api/orders", { headers: headers(), cache: "no-store" });
+  if (!response.ok || token !== session || version !== trackingVersion) return;
+  const data = await response.json();
+  if (token !== session || version !== trackingVersion) return;
+  startTracking(data.orders?.[0] || null);
+}
