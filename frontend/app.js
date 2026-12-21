@@ -13,11 +13,6 @@ function message(role, text) {
   el("messages").scrollTop = el("messages").scrollHeight;
   return n;
 }
-function trace(name, args) {
-  const d = node("details", "trace");
-  d.append(node("summary", "", "Tool · " + name), node("pre", "", JSON.stringify(args, null, 2)));
-  el("messages").append(d);
-}
 function renderCart(cart) {
   const root = el("cartContent");
   root.replaceChildren();
@@ -90,10 +85,10 @@ el("chatForm").onsubmit = async e => {
           if (!reply) reply = message("genie", "");
           reply.textContent += data.text;
           el("messages").scrollTop = el("messages").scrollHeight;
-        } else if (event === "tool_call") { trace(data.name, data.args); reply = null; }
-        else if (event === "tool_result" && data.is_error) trace("Error", data.result);
+        } else if (event === "tool_call") { reply = null; }
+
         else if (event === "cart") renderCart(data);
-        else if (event === "done") { history = data.messages; done = true; }
+        else if (event === "done") { history = data.messages; done = true; if (reply) formatReply(reply); }
         else if (event === "error") throw new Error(data.message);
       }
     }
@@ -101,3 +96,22 @@ el("chatForm").onsubmit = async e => {
   } catch (err) { message("genie", err.message); }
   finally { busy = false; el("send").disabled = false; await refreshCart().catch(() => {}); el("prompt").focus(); }
 };
+function formatReply(element) {
+  const value = element.textContent;
+  const parts = value.split(/(\*\*[^*]+\*\*)/g);
+  element.replaceChildren();
+  for (const part of parts) {
+    if (part.startsWith("**") && part.endsWith("**")) {
+      const strong = document.createElement("strong");
+      strong.textContent = part.slice(2, -2);
+      element.append(strong);
+    } else element.append(document.createTextNode(part.replace(/^[-*] /gm, "• ")));
+  }
+}
+document.querySelectorAll("[data-prompt]").forEach(button => {
+  button.addEventListener("click", () => {
+    const input = document.getElementById("prompt");
+    input.value = button.dataset.prompt;
+    input.focus();
+  });
+});
