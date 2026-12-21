@@ -6,7 +6,7 @@ import { AppError } from "./commerce.js";
 const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export async function searchRestaurants(user, f = {}) {
-  const { cuisine, veg, minRating, maxPrice, maxEta, q, dish, city } = f;
+  const { cuisine, veg, minRating, maxPrice, maxEta, minSpice, q, dish, city } = f;
 
   const rFilter = {};
   const useCity = city || user.city;
@@ -21,6 +21,7 @@ export async function searchRestaurants(user, f = {}) {
   const dishMatch = { restaurant_id: { $in: ids } };
   if (veg === true) dishMatch.veg_type = "veg";
   if (maxPrice) dishMatch.price = { $lte: Number(maxPrice) };
+  if (minSpice != null) dishMatch.spice_level = { $gte: Number(minSpice) };
   if (dish) dishMatch.name = new RegExp(escapeRegex(dish), "i");
 
   const stats = await Dish.aggregate([

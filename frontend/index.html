@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Twiggy · Genie</title><link rel="stylesheet" href="/styles.css"><script src="/app.js" defer></script></head>
+<body><header><b>Twiggy <span>GENIE</span></b><div id="account"></div></header>
+<main><section id="auth" class="card auth"><small>YOUR FOOD ASSISTANT</small><h1>Meet Genie.</h1><p>Sign in to order food using your chat.</p>
+<form id="authForm"><label>Email<input name="email" type="email" required autocomplete="email"></label>
+<label>Password<input name="password" type="password" required minlength="6" autocomplete="current-password"></label>
+<div id="signupFields" hidden><label>Name<input name="name"></label><label>City<input name="city" value="Bengaluru"></label><label>Address<input name="address"></label>
+<label>Diet<select name="diet"><option value="veg">Vegetarian</option><option value="jain">Jain</option><option value="eggetarian">Eggetarian</option><option value="nonveg">Non-vegetarian</option></select></label>
+<label>Allergens (comma separated)<input name="allergens" placeholder="peanut, milk"></label><label>Default budget (₹)<input name="budget" type="number" min="1" value="500"></label></div>
+<button id="authSubmit">Sign in</button><button id="toggleAuth" class="plain" type="button">Create an account</button><p id="authError" role="alert"></p></form></section>
+<section id="workspace" hidden><small>TWIGGY / FOOD ASSISTANT</small><h1>Genie chat</h1><p>Find a meal, edit your cart, and confirm when you are ready.</p>
+<div class="layout"><section class="card chat"><div class="title"><h2>Conversation</h2><span>● Online</span></div><div id="messages" aria-live="polite"></div>
+<form id="chatForm"><input id="prompt" maxlength="2000" placeholder="Try: Order something spicy under ₹300" required autocomplete="off"><button id="send">Send</button></form></section>
+<aside class="card cart"><div class="title"><h2>Live cart</h2></div><div id="cartContent">Your cart is empty.</div></aside></div></section></main></body></html>

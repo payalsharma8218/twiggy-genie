@@ -1,0 +1,103 @@
+const el = id => document.getElementById(id);
+let token = "", history = [], signup = false, busy = false;
+const headers = () => ({ "Content-Type": "application/json", Authorization: "Bearer " + token });
+function node(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+function message(role, text) {
+  const n = node("div", "bubble " + role, text);
+  el("messages").append(n);
+  el("messages").scrollTop = el("messages").scrollHeight;
+  return n;
+}
+function trace(name, args) {
+  const d = node("details", "trace");
+  d.append(node("summary", "", "Tool · " + name), node("pre", "", JSON.stringify(args, null, 2)));
+  el("messages").append(d);
+}
+function renderCart(cart) {
+  const root = el("cartContent");
+  root.replaceChildren();
+  if (!cart?.items?.length) { root.textContent = "Your cart is empty."; return; }
+  root.append(node("p", "", cart.restaurant?.name || "Restaurant"));
+  for (const item of cart.items) {
+    const row = node("div", "cartRow");
+    row.append(node("span", "", item.name + " × " + item.quantity), node("strong", "", "₹" + item.line_total));
+    root.append(row);
+  }
+  root.append(node("p", "", "Total ₹" + cart.total));
+  if (cart.eta_minutes != null) root.append(node("p", "", "ETA " + cart.eta_minutes + " min"));
+}
+async function refreshCart() {
+  const r = await fetch("/api/cart", { headers: headers() });
+  if (r.ok) renderCart(await r.json());
+}
+el("toggleAuth").onclick = () => {
+  signup = !signup; el("signupFields").hidden = !signup;
+  el("authSubmit").textContent = signup ? "Create account" : "Sign in";
+  el("toggleAuth").textContent = signup ? "Already have an account? Sign in" : "Create an account";
+  el("authError").textContent = "";
+};
+el("authForm").onsubmit = async e => {
+  e.preventDefault();
+  const form = e.target, f = new FormData(form);
+  const body = { email: f.get("email"), password: f.get("password") };
+  if (signup) Object.assign(body, { name: f.get("name"), city: f.get("city"), address: f.get("address"), diet: f.get("diet"), allergens: String(f.get("allergens")).split(",").map(s => s.trim()).filter(Boolean), budget: Number(f.get("budget")) });
+  try {
+    const r = await fetch("/api/auth/" + (signup ? "signup" : "login"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.message || data.error || "Sign in failed");
+    token = data.token; history = [];
+    el("auth").hidden = true; el("workspace").hidden = false;
+    el("account").replaceChildren(node("span", "", data.user.name));
+    const out = node("button", "plain", "Sign out");
+    out.onclick = () => {
+      if (busy) return;
+      token = ""; history = []; el("messages").replaceChildren(); el("account").replaceChildren();
+      el("workspace").hidden = true; el("auth").hidden = false; form.reset();
+    };
+    el("account").append(out);
+    message("genie", "Hi! What would you like to eat today?");
+    await refreshCart();
+  } catch (err) { el("authError").textContent = err.message; }
+};
+el("chatForm").onsubmit = async e => {
+  e.preventDefault();
+  const q = el("prompt").value.trim();
+  if (!q || busy) return;
+  busy = true; el("send").disabled = true; el("prompt").value = "";
+  message("user", q);
+  let reply = null, done = false;
+  try {
+    const r = await fetch("/api/chat", { method: "POST", headers: headers(), body: JSON.stringify({ messages: [...history, { role: "user", content: q }] }) });
+    if (!r.ok) throw new Error("Chat request failed (" + r.status + ")");
+    const reader = r.body.getReader(), decoder = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      buf += decoder.decode(part.value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n\n")) >= 0) {
+        const block = buf.slice(0, i); buf = buf.slice(i + 2);
+        const event = /^event: (.*)$/m.exec(block)?.[1], raw = /^data: (.*)$/m.exec(block)?.[1];
+        if (!raw) continue;
+        const data = JSON.parse(raw);
+        if (event === "token") {
+          if (!reply) reply = message("genie", "");
+          reply.textContent += data.text;
+          el("messages").scrollTop = el("messages").scrollHeight;
+        } else if (event === "tool_call") { trace(data.name, data.args); reply = null; }
+        else if (event === "tool_result" && data.is_error) trace("Error", data.result);
+        else if (event === "cart") renderCart(data);
+        else if (event === "done") { history = data.messages; done = true; }
+        else if (event === "error") throw new Error(data.message);
+      }
+    }
+    if (!done) throw new Error("Chat ended early. Check your cart before retrying.");
+  } catch (err) { message("genie", err.message); }
+  finally { busy = false; el("send").disabled = false; await refreshCart().catch(() => {}); el("prompt").focus(); }
+};
