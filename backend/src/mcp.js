@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
-import { AppError, viewCart, addToCart, setQuantity, previewOrder, placeOrder, trackOrder } from "./services/commerce.js";
+import { AppError, viewCart, addToCart, setQuantity, previewOrder, placeOrder, trackOrder, cancelOrder } from "./services/commerce.js";
 import { searchRestaurants, getMenu } from "./services/catalog.js";
 
 const text = (data, isError = false) => ({
@@ -92,6 +92,13 @@ function buildServer(user) {
     "Get the current status of an order: PLACED, ACCEPTED, PREPARING, OUT_FOR_DELIVERY or DELIVERED.",
     { order_id: z.string() },
     run((a) => trackOrder(user, a.order_id))
+  );
+
+  server.tool(
+    "cancel_order",
+    "Cancel an order. Only possible while the status is PLACED or ACCEPTED.",
+    { order_id: z.string() },
+    run((a) => cancelOrder(user, a.order_id))
   );
 
   return server;
