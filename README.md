@@ -59,6 +59,13 @@ Metrics include task success, observed food-constraint violations, unknown cover
 
 **Results:** The first 25-case run completed 6 cases, with 5 passing (20% of attempts). 19 cases failed due to model quota errors. Observed violations were 0, with 19 cases having unknown coverage. Average tool calls were 1.00 per completed case and average latency was 1,445 ms. Cost was unknown. See `backend/evals/first-run.md` and `backend/evals/first-run.json`. A second run was stopped after repeated quota errors. These numbers do not establish full constraint coverage.
 
+### Latest local functional checks
+
+- 11 unit tests passed.
+- Official MCP TypeScript SDK connected over Streamable HTTP, listed nine tools and retrieved a restaurant menu.
+- A representative spicy vegetarian request reached an order preview.
+- The subsequent 25-case run was stopped after repeated model errors and quota delays. A complete successful run remains unverified.
+
 ## Tests
 
 ```powershell

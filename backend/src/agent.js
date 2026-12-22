@@ -78,6 +78,31 @@ function recentMessages(messages) {
 
 export const isToolArgumentError = error => (error?.status == null || error.status === 400) && /failed to parse tool call arguments as JSON/i.test(String(error?.message || ""));
 
+export function failedReadTool(error) {
+  if (!isToolArgumentError(error)) return null;
+  const generation = String(error?.error?.failed_generation || error?.failed_generation || "");
+  return /"name"\s*:\s*"(preview_order|view_cart)"/.exec(generation)?.[1] || null;
+}
+
+async function finishReadTool(name, { mcp, convo, emit }) {
+  const id = "recovered-" + randomUUID();
+  emit("tool_call", { id, name, args: {} });
+  const result = await mcp.callTool({ name, arguments: {} });
+  const content = (result.content || []).map(p => p.text || "").join("");
+  const data = safeParse(content);
+  emit("tool_result", { id, name, is_error: !!result.isError, result: data });
+  if (result.isError) throw new Error(data.message || "Could not load the cart preview.");
+  convo.push({ role: "assistant", content: null, tool_calls: [{ id, type: "function", function: { name, arguments: "{}" } }] });
+  convo.push({ role: "tool", tool_call_id: id, content });
+  if (name === "view_cart") emit("cart", data);
+  const reply = data.items?.length ? (name === "view_cart"
+    ? cartSummary(data).replace("\nWould you like to place this order?", "") : cartSummary(data)) : "Your cart is empty.";
+  const summary = reply + (data.requires_extra_confirmation ? "\nThis total exceeds ₹2,000 and requires extra confirmation." : "");
+  emit("token", { text: summary });
+  convo.push({ role: "assistant", content: summary });
+  emit("done", { messages: convo });
+}
+
 // Retry short token-window limits within a bounded wait. Daily limits need a later request.
 async function createChatStream(options) {
   const client = llm();
@@ -261,6 +286,11 @@ export async function runAgent({ user, token, messages, emit }) {
           }
           break;
         } catch (error) {
+          const recover = failedReadTool(error);
+          if (recover && !content) {
+            await finishReadTool(recover, { mcp, convo, emit });
+            return;
+          }
           if (!isToolArgumentError(error) || content || calls.length) throw error;
           if (attempt === 0) {
             stream = await createChatStream({
@@ -295,6 +325,7 @@ export async function runAgent({ user, token, messages, emit }) {
       });
       if (!used.length) break;
 
+      let addedToCart = false;
       for (const c of used) {
         let args = null;
         try {
@@ -322,6 +353,7 @@ export async function runAgent({ user, token, messages, emit }) {
           text = (r.content || []).map((p) => p.text || "").join("");
           isError = !!r.isError;
           if (c.name === "preview_order" && !isError) previewedThisTurn = true;
+          if (c.name === "add_to_cart" && !isError) addedToCart = true;
         }
 
         const parsed = safeParse(text);
@@ -330,6 +362,11 @@ export async function runAgent({ user, token, messages, emit }) {
         if (!isError && c.name === "place_order") emit("order", parsed);
 
         convo.push({ role: "tool", tool_call_id: c.id, content: compactToolText(c.name, parsed, text) });
+      }
+      const request = String(messages.at(-1)?.content || "");
+      if (addedToCart && !previewedThisTurn && !/\b(and|both|two dishes|three dishes|2 dishes|3 dishes)\b/i.test(request)) {
+        await finishReadTool("preview_order", { mcp, convo, emit });
+        return;
       }
     }
 
