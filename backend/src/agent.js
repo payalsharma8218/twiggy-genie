@@ -76,6 +76,8 @@ function recentMessages(messages) {
   return starts.length > 3 ? messages.slice(starts[starts.length - 3]) : messages;
 }
 
+export const isToolArgumentError = error => error?.status === 400 && /failed to parse tool call arguments as JSON/i.test(String(error?.message || ""));
+
 // Retry short token-window limits within a bounded wait. Daily limits need a later request.
 async function createChatStream(options) {
   const client = llm();
@@ -86,6 +88,7 @@ async function createChatStream(options) {
     try {
       return await client.chat.completions.create({ ...options, model }, { maxRetries: 0 });
     } catch (error) {
+      if (isToolArgumentError(error) && model !== fallback) { model = fallback; continue; }
       if (error?.status !== 429) throw error;
       if (model !== fallback) { model = fallback; continue; }
       const message = String(error?.message || "");
@@ -98,12 +101,13 @@ async function createChatStream(options) {
   }
 }
 
-async function browseWhenLimited({ user, messages, mcp, emit }) {
+async function browseWhenLimited({ user, messages, mcp, emit, reason = "quota" }) {
+  const notice = reason === "format" ? "The AI could not process this request. " : "AI quota is temporarily unavailable. ";
   const query = String(messages.at(-1)?.content || "");
   const cartRequest = /(?:show|view|current|mera|meri).*cart|cart.*(?:show|dikha)/i.test(query);
   const browseRequest = /find|show|options|suggest|restaurants|spicy|vegetarian|jain|menu/i.test(query);
   if (!cartRequest && !browseRequest) {
-    emit("token", { text: "Genie's AI quota is temporarily unavailable. Please try again later or browse Food Mood Finder. No order was placed." });
+    emit("token", { text: notice + "Please try again later or browse Food Mood Finder. No order was placed." });
     emit("done", { messages: [...messages, { role: "assistant", content: "AI quota unavailable. Please try again later." }] });
     return;
   }
@@ -123,7 +127,7 @@ async function browseWhenLimited({ user, messages, mcp, emit }) {
   const data = safeParse((response.content || []).map(p => p.text || "").join(""));
   emit("tool_result", { id, name, is_error: !!response.isError, result: data });
   if (cartRequest && !response.isError) emit("cart", data);
-  let reply = "AI quota is temporarily unavailable. ";
+  let reply = notice;
   if (response.isError) reply += "Could not load the requested information.";
   else if (cartRequest) {
     reply += "Your cart is shown in the live cart panel.";
@@ -167,7 +171,7 @@ export async function handleCartIntent({ user, messages, mcp, emit }) {
     return finish(cartSummary(cart).replace("\nWould you like to place this order?", ""));
   }
   if (!cart.items?.length) return finish("Your cart is empty. What would you like to add?");
-  if (!Number.isInteger(intent.quantity) || intent.quantity < 0 || intent.quantity > 10) {
+  if (intent.type === "edit" && (!Number.isInteger(intent.quantity) || intent.quantity < 0 || intent.quantity > 10)) {
     return finish("Please choose a quantity from 0 to 10.");
   }
   if (intent.type === "swap") {
@@ -229,8 +233,8 @@ export async function runAgent({ user, token, messages, emit }) {
         max_completion_tokens: 700,
       });
       } catch (error) {
-        if (error?.status !== 429 || step !== 0) throw error;
-        await browseWhenLimited({ user, messages, mcp, emit });
+        if ((error?.status !== 429 && !isToolArgumentError(error)) || step !== 0) throw error;
+        await browseWhenLimited({ user, messages, mcp, emit, reason: isToolArgumentError(error) ? "format" : "quota" });
         return;
       }
 
