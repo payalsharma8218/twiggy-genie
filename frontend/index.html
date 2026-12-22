@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#faf7f1"><title>Twiggy · Genie</title><link rel="stylesheet" href="/styles.css?v=3"><script src="/app.js?v=3" defer></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#faf7f1"><title>Twiggy · Genie</title><link rel="stylesheet" href="/styles.css?v=6"><script src="/app.js?v=6" defer></script><script src="/voice.js?v=1" defer></script></head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <symbol id="mark" viewBox="0 0 40 40"><path d="M9 12h22M20 12v19" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><path d="M10 20c-1-6 2-11 9-13-1 6-4 10-9 13Z" fill="currentColor"/></symbol>
@@ -19,8 +19,19 @@
 <label>Diet<select name="diet"><option value="veg">Vegetarian</option><option value="jain">Jain</option><option value="eggetarian">Eggetarian</option><option value="nonveg">Non-vegetarian</option></select></label><label>Allergens (comma separated)<input name="allergens" placeholder="peanut, milk"></label><label>Default budget (₹)<input name="budget" type="number" min="1" value="500"></label></div>
 <button id="authSubmit" class="primary">Sign in <span aria-hidden="true">→</span></button><button id="toggleAuth" class="plain" type="button">Create an account</button><p id="authError" role="alert"></p></form></div></section>
 <section id="workspace" hidden><div class="workspaceHead"><div><div class="eyebrow"><span class="eyebrowLine"></span> TWIGGY GENIE</div><h1>Your food chat</h1><p>Explore menus, refine your picks and review your order.</p></div><span class="headBadge"><svg><use href="#spark"/></svg> Genie assistant</span></div>
+<section class="card moodFinder" aria-labelledby="moodTitle">
+<div class="moodHeading"><div><div class="eyebrow">EXPLORE THE MENU</div><h2 id="moodTitle">Food Mood Finder</h2><p>Pick a mood to discover dishes from open restaurants.</p></div><span class="moodBadge">No chat needed</span></div>
+<div class="moodButtons" aria-label="Food moods">
+<button type="button" data-mood="spicy" aria-pressed="false">🌶️ Spicy</button>
+<button type="button" data-mood="budget" aria-pressed="false">💰 Under ₹200</button>
+<button type="button" data-mood="quick" aria-pressed="false">⚡ Quick delivery</button>
+<button type="button" data-mood="veg" aria-pressed="false">🥬 Vegetarian</button>
+</div>
+<p id="moodStatus" class="moodStatus" role="status">Choose a mood to see suggestions.</p>
+<div id="moodResults" class="moodResults"></div>
+</section>
 <div class="layout"><section class="card chat"><div class="panelHead"><div class="panelLabel"><span class="panelIcon"><svg><use href="#spark"/></svg></span><div><h2>Conversation</h2><span class="sub">Your chat with Genie</span></div></div><span class="online"><i></i> Online</span></div>
 <div id="messages" aria-live="polite"></div><div id="suggestions"><span>Try asking</span><div><button type="button" data-prompt="Order something spicy under 300">Spicy under ₹300</button><button type="button" data-prompt="Show me vegetarian options">Vegetarian options</button><button type="button" data-prompt="Show my current cart">View my cart</button></div></div>
-<form id="chatForm"><input id="prompt" maxlength="2000" placeholder="Ask Genie about your meal…" required autocomplete="off"><button id="send" class="primary">Send <span aria-hidden="true">→</span></button></form></section>
+<details class="toolActivity"><summary id="toolActivityTitle">Tool activity</summary><ol id="toolActivityList"></ol></details><div id="voiceControls" class="voiceControls" hidden><button type="button" id="voiceInput">Voice input</button><select id="voiceLanguage" aria-label="Speech language"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi</option></select><button type="button" id="readReply">Read reply</button><span id="voiceStatus" role="status"></span><small>Voice recognition may use your browser's speech service.</small></div><form id="chatForm"><input id="prompt" maxlength="2000" placeholder="Ask Genie about your meal…" required autocomplete="off"><button id="send" class="primary">Send <span aria-hidden="true">→</span></button></form></section>
 <div class="sideStack"><aside class="card cart"><div class="panelHead"><div class="panelLabel"><span class="panelIcon cartIcon"><svg><use href="#bag"/></svg></span><div><h2>Live cart</h2><span class="sub">Your current selection</span></div></div></div><div id="cartContent">Your cart is empty.</div><div class="cartNote">Review your order in chat before confirming.</div></aside><section class="card tracker" aria-label="Live order tracker"><div class="panelHead"><div class="panelLabel"><span class="panelIcon trackerIcon"><svg><use href="#bag"/></svg></span><div><h2>Order tracker</h2><span class="sub">Live status updates</span></div></div></div><div id="trackerContent" aria-live="polite"><p class="trackerEmpty">Your latest order will appear here after you place it.</p></div></section></div></div></section>
 </main><footer>Made for the table <span>·</span> Twiggy Genie</footer></body></html>

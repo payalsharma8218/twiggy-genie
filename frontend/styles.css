@@ -14,3 +14,28 @@
 .trackerSteps .complete{color:#496a39}.complete .stepDot{background:#e5efd9;border-color:#8ba973}
 .trackerSteps .current{color:#a33c18;font-weight:750}.current .stepDot{background:#c64920;color:white;border-color:#c64920;box-shadow:0 0 0 3px #ffeadb}
 .trackerCancelled{color:#a33224}
+
+.moodFinder{padding:22px;margin:0 0 20px}
+.moodHeading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.moodHeading h2{font:500 1.9rem/1.15 Georgia,serif;letter-spacing:-.04em;margin:6px 0}
+.moodHeading p{font-size:.9rem;color:var(--muted);margin:0}
+.moodBadge{font-size:.72rem;font-weight:700;background:#eaf1df;color:#486338;border-radius:20px;padding:5px 10px;white-space:nowrap}
+.moodButtons{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 8px}
+.moodButtons button{border:1px solid var(--line);background:#fff9f1;color:#754728;border-radius:24px;padding:8px 13px;font-size:.85rem;font-weight:650}
+.moodButtons button[aria-pressed="true"]{background:var(--orange);color:white;border-color:var(--orange)}
+.moodStatus{color:var(--muted);font-size:.8rem;margin:8px 0 0}
+.moodResults{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.moodDish{border:1px solid var(--line);background:#fffcf8;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.moodDish .dishArt{height:48px;border-radius:11px;background:#ffeadc;display:flex;align-items:center;padding:0 12px;font-size:1.55rem}
+.moodDish strong{font-size:.95rem;overflow-wrap:anywhere}
+.moodDish small{color:var(--muted);font-size:.75rem}
+.moodDish button{margin-top:auto;border:1px solid #d8a58c;border-radius:10px;padding:8px;background:#fff0e3;color:#98401f;font-size:.8rem;font-weight:700}
+@media(max-width:800px){.moodResults{grid-template-columns:repeat(2,minmax(0,1fr))}.moodFinder{padding:16px}.moodBadge{display:none}}
+@media(max-width:420px){.moodResults{grid-template-columns:1fr}}
+
+.toolActivity{border-top:1px solid var(--line);padding:10px 0;color:var(--muted);font-size:.8rem}
+.toolActivity summary{cursor:pointer;font-weight:700;color:#815338}
+.toolActivity ol{margin:8px 0 0;padding-left:22px}
+.toolActivity li{padding:3px 0;text-transform:capitalize}
+
+.voiceControls{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:10px 0;color:var(--muted);font-size:.76rem}.voiceControls button,.voiceControls select{width:auto;border:1px solid var(--line);background:#fff9f1;color:#854323;border-radius:10px;padding:6px 9px;font-size:.78rem}.voiceControls small,.voiceControls span{flex-basis:100%}.voiceControls span:empty{display:none}

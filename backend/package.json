@@ -4,8 +4,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "seed": "node src/scripts/seed.js"
+    "test": "node --test evals/*.test.js",
+    "seed": "node src/scripts/seed.js",
+    "start": "node src/server.js",
+    "eval": "node evals/run.js"
   },
   "keywords": [],
   "author": "",

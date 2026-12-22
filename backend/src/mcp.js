@@ -1,3 +1,4 @@
+import { registerCommerceTool } from "./tool-output-schemas.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
@@ -23,7 +24,7 @@ const run = (fn) => async (args) => {
 function buildServer(user) {
   const server = new McpServer({ name: "twiggy", version: "1.0.0" });
 
-  server.tool(
+  registerCommerceTool(server,
     "search_restaurants",
     "Search open and closed restaurants in the user's city. Filter by cuisine, dish name, veg only, max dish price (Rs), min rating and max delivery ETA (minutes). Results are sorted by ETA.",
     {
@@ -52,51 +53,51 @@ function buildServer(user) {
     )
   );
 
-  server.tool(
+  registerCommerceTool(server,
     "get_menu",
     "Get a restaurant's menu with veg type, Jain-friendly flag, allergens, price and ETA for each dish.",
     { restaurant_id: z.string().describe("e.g. R001") },
     run((a) => getMenu(user, a.restaurant_id))
   );
 
-  server.tool(
+  registerCommerceTool(server,
     "add_to_cart",
     "Add a dish to the cart. Fails if the dish breaks the user's diet or allergens, the restaurant is closed, or the cart has another restaurant's items.",
     { dish_id: z.string().describe("e.g. D0001"), quantity: z.number().int().min(1).max(10).default(1) },
     run((a) => addToCart(user, a.dish_id, a.quantity))
   );
 
-  server.tool(
+  registerCommerceTool(server,
     "update_cart_item",
     "Change the quantity of a dish already in the cart. Quantity 0 removes it.",
     { dish_id: z.string(), quantity: z.number().int().min(0).max(10) },
     run((a) => setQuantity(user, a.dish_id, a.quantity))
   );
 
-  server.tool("view_cart", "Show the current cart, total, ETA and any problems.", {}, run(() => viewCart(user)));
+  registerCommerceTool(server,"view_cart", "Show the current cart, total, ETA and any problems.", {}, run(() => viewCart(user)));
 
-  server.tool(
+  registerCommerceTool(server,
     "preview_order",
     "Create an order summary and a confirmation_id. Show the summary to the user. Order can only be placed with this id, after the user clearly says yes.",
     {},
     run(() => previewOrder(user))
   );
 
-  server.tool(
+  registerCommerceTool(server,
     "place_order",
     "Place the order using the confirmation_id from preview_order. If the total is above Rs 2000, ask the user to confirm again and then set confirm_high_value to true.",
     { confirmation_id: z.string(), confirm_high_value: z.boolean().optional() },
     run((a) => placeOrder(user, a.confirmation_id, a.confirm_high_value === true))
   );
 
-  server.tool(
+  registerCommerceTool(server,
     "track_order",
     "Get the current status of an order: PLACED, ACCEPTED, PREPARING, OUT_FOR_DELIVERY or DELIVERED.",
     { order_id: z.string() },
     run((a) => trackOrder(user, a.order_id))
   );
 
-  server.tool(
+  registerCommerceTool(server,
     "cancel_order",
     "Cancel an order. Only possible while the status is PLACED or ACCEPTED.",
     { order_id: z.string() },

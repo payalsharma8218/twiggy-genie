@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { cartIntent, chooseCartItem, cartSummary, swapIntent, chooseReplacement } from "./cart-intents.js";
 import OpenAI from "openai";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -74,6 +76,125 @@ function recentMessages(messages) {
   return starts.length > 3 ? messages.slice(starts[starts.length - 3]) : messages;
 }
 
+// Retry short token-window limits within a bounded wait. Daily limits need a later request.
+async function createChatStream(options) {
+  const client = llm();
+  const fallback = process.env.GROQ_FALLBACK_MODEL || "openai/gpt-oss-20b";
+  let model = options.model;
+  let retries = 0;
+  for (;;) {
+    try {
+      return await client.chat.completions.create({ ...options, model }, { maxRetries: 0 });
+    } catch (error) {
+      if (error?.status !== 429) throw error;
+      if (model !== fallback) { model = fallback; continue; }
+      const message = String(error?.message || "");
+      if (!/tokens per minute|TPM/i.test(message) || retries >= 2) throw error;
+      const seconds = Number(error.headers?.get?.("retry-after"));
+      if (!Number.isFinite(seconds) || seconds <= 0 || seconds > 60) throw error;
+      retries++;
+      await new Promise(resolve => setTimeout(resolve, Math.ceil(seconds * 1000) + 250));
+    }
+  }
+}
+
+async function browseWhenLimited({ user, messages, mcp, emit }) {
+  const query = String(messages.at(-1)?.content || "");
+  const cartRequest = /(?:show|view|current|mera|meri).*cart|cart.*(?:show|dikha)/i.test(query);
+  const browseRequest = /find|show|options|suggest|restaurants|spicy|vegetarian|jain|menu/i.test(query);
+  if (!cartRequest && !browseRequest) {
+    emit("token", { text: "Genie's AI quota is temporarily unavailable. Please try again later or browse Food Mood Finder. No order was placed." });
+    emit("done", { messages: [...messages, { role: "assistant", content: "AI quota unavailable. Please try again later." }] });
+    return;
+  }
+  const name = cartRequest ? "view_cart" : "search_restaurants";
+  const price = /(?:under|below|budget|₹|rs\.?)\s*₹?\s*(\d+)/i.exec(query);
+  const eta = /(\d+)\s*(?:min|minute)/i.exec(query);
+  const args = cartRequest ? {} : {
+    city: user.city,
+    ...(/spicy|teekha/i.test(query) ? { min_spice: 4 } : {}),
+    ...(/veg|jain/i.test(query) || ["veg", "jain"].includes(user.diet) ? { veg: true } : {}),
+    ...(price ? { max_price: Number(price[1]) } : {}),
+    ...(eta ? { max_eta: Number(eta[1]) } : {})
+  };
+  const id = "browse-" + Date.now();
+  emit("tool_call", { id, name, args });
+  const response = await mcp.callTool({ name, arguments: args });
+  const data = safeParse((response.content || []).map(p => p.text || "").join(""));
+  emit("tool_result", { id, name, is_error: !!response.isError, result: data });
+  if (cartRequest && !response.isError) emit("cart", data);
+  let reply = "AI quota is temporarily unavailable. ";
+  if (response.isError) reply += "Could not load the requested information.";
+  else if (cartRequest) {
+    reply += "Your cart is shown in the live cart panel.";
+  } else {
+    const open = (data.restaurants || []).filter(r => r.is_open).slice(0, 5);
+    reply += open.length ? "Open restaurants matching the search:\n" + open.map(r => "• " + r.name + " · from ₹" + r.min_price + " · ~" + r.eta_minutes + " min").join("\n") : "No open restaurants matched this search.";
+    reply += "\nFor dish selection, use Food Mood Finder or try Genie again later. No order was placed.";
+  }
+  emit("token", { text: reply });
+  emit("done", { messages: [...messages, { role: "assistant", content: reply }] });
+}
+
+export async function handleCartIntent({ user, messages, mcp, emit }) {
+  const previous = [...messages].reverse().find(m => m.role === "assistant" && typeof m.content === "string")?.content || "";
+  const swap = swapIntent(messages.at(-1)?.content);
+  const intent = swap ? { type: "swap", ...swap } : cartIntent(messages.at(-1)?.content, previous);
+  if (!intent) return false;
+  const convo = [...messages];
+  async function call(name, args) {
+    const id = "cart-" + randomUUID();
+    emit("tool_call", { id, name, args });
+    convo.push({ role: "assistant", content: null, tool_calls: [{ id, type: "function", function: { name, arguments: JSON.stringify(args) } }] });
+    const result = await mcp.callTool({ name, arguments: args });
+    const content = (result.content || []).map(p => p.text || "").join("");
+    const data = safeParse(content);
+    emit("tool_result", { id, name, is_error: !!result.isError, result: data });
+    convo.push({ role: "tool", tool_call_id: id, content });
+    if (result.isError) throw new Error(data.message || "Cart action failed.");
+    if (name === "view_cart" || name === "update_cart_item" || name === "add_to_cart") emit("cart", data);
+    return data;
+  }
+  function finish(text) {
+    emit("token", { text });
+    convo.push({ role: "assistant", content: text });
+    emit("done", { messages: convo });
+    return true;
+  }
+  const cart = await call("view_cart", {});
+  if (intent.type === "view") {
+    if (!cart.items?.length) return finish("Your cart is empty.");
+    return finish(cartSummary(cart).replace("\nWould you like to place this order?", ""));
+  }
+  if (!cart.items?.length) return finish("Your cart is empty. What would you like to add?");
+  if (!Number.isInteger(intent.quantity) || intent.quantity < 0 || intent.quantity > 10) {
+    return finish("Please choose a quantity from 0 to 10.");
+  }
+  if (intent.type === "swap") {
+    const item = chooseCartItem(cart.items, intent.target);
+    if (!item) return finish("Which cart item would you like to swap?");
+    const menu = await call("get_menu", { restaurant_id: cart.restaurant.id });
+    const original = menu.dishes.find(d => d.id === item.dish_id);
+    if (!original) return finish("I couldn't find that item on the menu. Your cart is unchanged.");
+    const replacement = chooseReplacement(original, menu.dishes, user, intent.preference);
+    if (!replacement) return finish("No matching replacement was found at this restaurant. Your cart is unchanged.");
+    await call("add_to_cart", { dish_id: replacement.id, quantity: item.quantity });
+    const updated = await call("update_cart_item", { dish_id: item.dish_id, quantity: 0 });
+    if (!updated.items?.length) return finish("Your cart is now empty.");
+    const preview = await call("preview_order", {});
+    return finish(cartSummary(preview) + (preview.requires_extra_confirmation ? "\nThis total exceeds ₹2,000 and requires extra confirmation." : ""));
+  }
+  const item = chooseCartItem(cart.items, intent.target);
+  if (!item) {
+    if (intent.target) return finish("I couldn't identify that item. Which cart item should I change?");
+    return finish("Which item should I change to " + intent.quantity + "? " + cart.items.map(i => i.name).join(", "));
+  }
+  const updated = await call("update_cart_item", { dish_id: item.dish_id, quantity: intent.quantity });
+  if (!updated.items?.length) return finish("Your cart is now empty.");
+  const preview = await call("preview_order", {});
+  return finish(cartSummary(preview) + (preview.requires_extra_confirmation ? "\nThis total exceeds ₹2,000 and requires extra confirmation." : ""));
+}
+
 export async function runAgent({ user, token, messages, emit }) {
   const mcp = new Client({ name: "genie", version: "1.0.0" });
   await mcp.connect(
@@ -83,6 +204,7 @@ export async function runAgent({ user, token, messages, emit }) {
   );
 
   try {
+    if (await handleCartIntent({ user, messages, mcp, emit })) return;
     const { tools } = await mcp.listTools();
     const llmTools = tools.map((t) => {
       const { $schema, ...parameters } = t.inputSchema;
@@ -96,7 +218,9 @@ export async function runAgent({ user, token, messages, emit }) {
     let previewedThisTurn = false;
 
     for (let step = 0; step < MAX_STEPS; step++) {
-      const stream = await llm().chat.completions.create({
+      let stream;
+      try {
+      stream = await createChatStream({
         model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
         messages: [{ role: "system", content: systemPrompt(user) }, ...convo],
         tools: llmTools,
@@ -104,11 +228,19 @@ export async function runAgent({ user, token, messages, emit }) {
         temperature: 0.2,
         max_completion_tokens: 700,
       });
+      } catch (error) {
+        if (error?.status !== 429 || step !== 0) throw error;
+        await browseWhenLimited({ user, messages, mcp, emit });
+        return;
+      }
 
       let content = "";
+      let usage = null, usedModel = null;
       const calls = [];
       for await (const chunk of stream) {
-        const d = chunk.choices[0]?.delta;
+        usage = chunk.usage || chunk.x_groq?.usage || usage;
+        usedModel = chunk.model || usedModel;
+        const d = chunk.choices?.[0]?.delta;
         if (!d) continue;
         if (d.content) {
           content += d.content;
@@ -122,6 +254,7 @@ export async function runAgent({ user, token, messages, emit }) {
         }
       }
 
+      emit("model_usage", { model: usedModel, prompt_tokens: usage?.prompt_tokens ?? null, completion_tokens: usage?.completion_tokens ?? null });
       const used = calls.filter(Boolean);
       convo.push({
         role: "assistant",

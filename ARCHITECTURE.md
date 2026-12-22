@@ -1,0 +1,25 @@
+# Architecture
+
+## Components
+
+- **Commerce API** — Express routes expose restaurants, menus, carts, profiles and orders. MongoDB stores the catalogue and user-owned records.
+- **MCP server** — the Streamable HTTP endpoint at `/mcp` exposes commerce tools with input and output schemas. Genie connects to the same endpoint.
+- **Genie** — the server streams model text and tool events to the browser using SSE. The web interface renders a cart, an expandable activity list and a food discovery panel.
+
+## Order flow
+
+1. Genie searches the catalogue and reads a menu.
+2. Cart changes use the commerce tools.
+3. A preview returns the order summary and a confirmation ID.
+4. The user reviews the summary before requesting placement.
+5. The order simulator advances through PLACED, ACCEPTED, PREPARING, OUT_FOR_DELIVERY and DELIVERED.
+
+The confirmation ID ties the order request to the reviewed cart. Keeping the decision in the commerce layer makes it consistent across the web agent and other MCP clients.
+
+## Status updates
+
+The simulator derives the current stage from elapsed time since placement. The order event endpoint streams changes to the browser over SSE. The web page reconnects after a dropped connection and shows status updates in the chat and tracker.
+
+## Evaluation
+
+The functional runner creates a fresh test profile per case, sends the intent through the same chat endpoint and records tool events, elapsed time and model usage. It checks observed menu and cart data against food constraints. Results are heuristic and incomplete metadata is reported as unknown. Injection-specific evaluation is excluded from this runner.

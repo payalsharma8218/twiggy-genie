@@ -1,0 +1,19 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { cartIntent, chooseCartItem, cartSummary } from "../src/cart-intents.js";
+
+test("recognizes explicit cart edits", () => {
+  assert.deepEqual(cartIntent("Make it two"), { type: "edit", quantity: 2, target: "" });
+  assert.deepEqual(cartIntent("Remove Rasmalai from my cart"), { type: "edit", quantity: 0, target: "rasmalai" });
+  assert.deepEqual(cartIntent("Make Rasmalai three"), { type: "edit", quantity: 3, target: "rasmalai" });
+  assert.equal(cartIntent("Order two vegetarian dishes"), null);
+});
+test("ambiguous items require a choice", () => {
+  const items = [{ name: "Rasmalai" }, { name: "Fruit Custard" }];
+  assert.equal(chooseCartItem(items, ""), null);
+  assert.equal(chooseCartItem(items, "fruit custard"), items[1]);
+  assert.deepEqual(cartIntent("Rasmalai", "Which item should I change to 2?"), { type: "edit", quantity: 2, target: "rasmalai" });
+});
+test("summary includes total and asks for confirmation", () => {
+  assert.match(cartSummary({ items: [], total: 250 }), /₹250[\s\S]*\?/);
+});

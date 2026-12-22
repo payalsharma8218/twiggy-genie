@@ -24,7 +24,7 @@ router.post("/", async (req, res) => {
   } catch (e) {
     console.error(e);
         console.error("CHAT ERROR:", e);
-    emit("error", { message: "Genie ran into a problem: " + String(e?.message || e).slice(0, 400) });
+    emit("error", { message: e?.status === 429 ? "Genie has reached its AI request limit. Please try again later." : "Genie ran into a problem. Please try again." });
   }
   res.end();
 });
