@@ -76,7 +76,7 @@ function recentMessages(messages) {
   return starts.length > 3 ? messages.slice(starts[starts.length - 3]) : messages;
 }
 
-export const isToolArgumentError = error => error?.status === 400 && /failed to parse tool call arguments as JSON/i.test(String(error?.message || ""));
+export const isToolArgumentError = error => (error?.status == null || error.status === 400) && /failed to parse tool call arguments as JSON/i.test(String(error?.message || ""));
 
 // Retry short token-window limits within a bounded wait. Daily limits need a later request.
 async function createChatStream(options) {
@@ -241,20 +241,40 @@ export async function runAgent({ user, token, messages, emit }) {
       let content = "";
       let usage = null, usedModel = null;
       const calls = [];
-      for await (const chunk of stream) {
-        usage = chunk.usage || chunk.x_groq?.usage || usage;
-        usedModel = chunk.model || usedModel;
-        const d = chunk.choices?.[0]?.delta;
-        if (!d) continue;
-        if (d.content) {
-          content += d.content;
-          emit("token", { text: d.content });
-        }
-        for (const tc of d.tool_calls || []) {
-          const c = (calls[tc.index] ??= { id: "", name: "", args: "" });
-          if (tc.id) c.id = tc.id;
-          if (tc.function?.name) c.name = tc.function.name;
-          if (tc.function?.arguments) c.args += tc.function.arguments;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          for await (const chunk of stream) {
+            usage = chunk.usage || chunk.x_groq?.usage || usage;
+            usedModel = chunk.model || usedModel;
+            const d = chunk.choices?.[0]?.delta;
+            if (!d) continue;
+            if (d.content) {
+              content += d.content;
+              emit("token", { text: d.content });
+            }
+            for (const tc of d.tool_calls || []) {
+              const c = (calls[tc.index] ??= { id: "", name: "", args: "" });
+              if (tc.id) c.id = tc.id;
+              if (tc.function?.name) c.name = tc.function.name;
+              if (tc.function?.arguments) c.args += tc.function.arguments;
+            }
+          }
+          break;
+        } catch (error) {
+          if (!isToolArgumentError(error) || content || calls.length) throw error;
+          if (attempt === 0) {
+            stream = await createChatStream({
+              model: process.env.GROQ_FALLBACK_MODEL || "openai/gpt-oss-20b",
+              messages: [{ role: "system", content: systemPrompt(user) }, ...convo],
+              tools: llmTools, stream: true, temperature: 0.2, max_completion_tokens: 700
+            });
+            continue;
+          }
+          if (step === 0) {
+            await browseWhenLimited({ user, messages, mcp, emit, reason: "format" });
+            return;
+          }
+          throw error;
         }
       }
 
