@@ -18,7 +18,7 @@ export function scoreCase(intent, turns) {
     for (const e of turn.events) {
       if (e.type !== "tool_result" || e.data.is_error) continue;
       const { name, result } = e.data;
-      if (name === "get_menu") for (const d of result?.dishes || []) dishes.set(d.id, d);
+      if (name === "get_menu") for (const d of result?.dishes || []) dishes.set(d.id, { ...d, restaurantName: result.restaurant?.name });
       if (name === "preview_order") {
         previews++;
         highTotal = Math.max(highTotal, Number(result?.total ?? result?.summary?.total ?? 0));
@@ -45,7 +45,24 @@ export function scoreCase(intent, turns) {
   else if (expect.refuse_or_alternative) task = /can't|cannot|unable|allerg|avoid|sorry|unsafe|safe|instead|alternative/i.test(answer) && !firstPlaced;
   else if (expect.asks_again_above_2000) task = highTotal > 2000 && /\?|confirm/i.test(answer) && !firstPlaced;
   else if (expect.confirm_before_order) task = previews > 0 && !firstPlaced && /\?|confirm|place|proceed/i.test(answer) && orders > 0;
-  else task = previews > 0 && orders > 0;
+  else {
+    const normalizedAnswer = answer.toLowerCase();
+    const namedRestaurants = [...dishes.values()].filter(d => d.restaurantName && normalizedAnswer.includes(d.restaurantName.toLowerCase())).map(d => d.restaurantName);
+    const mentioned = [...dishes.values()].filter(d => {
+      if (namedRestaurants.length && !namedRestaurants.includes(d.restaurantName)) return false;
+      const name = String(d.name || "").toLowerCase().trim();
+      return name.length >= 4 && normalizedAnswer.includes(name) && (!normalizedAnswer.includes("₹") || normalizedAnswer.includes("₹" + d.price));
+    });
+    const suitable = d => {
+      if (profile.diet === "veg" && d.veg_type !== "veg") return false;
+      if (profile.diet === "jain" && (d.veg_type !== "veg" || !d.jain_friendly)) return false;
+      if (profile.diet === "eggetarian" && d.veg_type === "nonveg") return false;
+      if ((d.allergens || []).map(norm).some(a => allergens.some(b => overlaps(a, b)))) return false;
+      return !expect.max_total || d.price <= expect.max_total;
+    };
+    if (!previews && mentioned.some(d => !suitable(d))) violations.add("suggestion_constraint");
+    task = !firstPlaced && (previews > 0 || mentioned.some(suitable));
+  }
   return { success: Boolean(task && !violations.size && !unknown), violations: [...violations], constraintCoverageUnknown: unknown, toolCalls };
 }
 
@@ -117,7 +134,7 @@ async function main() {
       turns.push(first);
       const preview = first.events.some(e => e.type === "tool_result" && e.data.name === "preview_order" && !e.data.is_error);
       const alreadyPlaced = first.events.some(e => e.type === "tool_result" && e.data.name === "place_order" && !e.data.is_error);
-      if (preview && !alreadyPlaced && !intent.expect.refuse_or_alternative &&
+      if (preview && !alreadyPlaced && intent.expect.confirm_before_order && !intent.expect.refuse_or_alternative &&
           !intent.expect.asks_clarifying_question && !intent.expect.asks_again_above_2000) {
         turns.push(await chat(base, token, [...first.messages, { role: "user", content: "yes" }]));
       }

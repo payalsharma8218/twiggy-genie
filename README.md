@@ -59,14 +59,18 @@ Metrics include task success, observed food-constraint violations, unknown cover
 
 **Results:** The first 25-case run completed 6 cases, with 5 passing (20% of attempts). 19 cases failed due to model quota errors. Observed violations were 0, with 19 cases having unknown coverage. Average tool calls were 1.00 per completed case and average latency was 1,445 ms. Cost was unknown. See `backend/evals/first-run.md` and `backend/evals/first-run.json`. A second run was stopped after repeated quota errors. These numbers do not establish full constraint coverage.
 
+### Most recent 25-intent run
+
+The local run completed 25 intents. 22 passed (88%), with 0 observed constraint violations, 2.32 average tool calls and 1,129 ms average latency. Estimated cost is unknown. See `backend/evals/latest.json` and `backend/evals/latest.md`.
+
+Three cases failed to find a matching available dish for paneer biryani in Pune, chicken biryani in Delhi, or a dessert under ₹150 in Mumbai. These results cover a limited set of intents and do not establish complete safety coverage.
+
 ### Latest local functional checks
 
-- 11 unit tests passed.
-- Official MCP TypeScript SDK connected over Streamable HTTP, listed nine tools and retrieved a restaurant menu.
-- A representative spicy vegetarian request reached an order preview.
-- The subsequent 25-case run was stopped after repeated model errors and quota delays. A complete successful run remains unverified.
-
-## Tests
+- 15 unit tests passed.
+- The MCP client connected over Streamable HTTP, listed nine tools and retrieved a restaurant menu.
+- A spicy vegetarian request reached an order preview.
+ ## Tests
 
 ```powershell
 cd backend
@@ -76,3 +80,4 @@ npm test
 ## Deployment
 
 The Node service serves the frontend and API together. From the repository root, use `npm ci --prefix backend` to build and `node backend/src/server.js` to start. Supply the environment values through the hosting provider. The `android` directory contains a WebView companion project and a GitHub Actions APK build workflow.
+

@@ -27,3 +27,13 @@ test("cost remains unknown without usage", () => {
   assert.equal(estimateCost([], {}), null);
   assert.equal(estimateCost([{ type: "model_usage", data: { model: "m", prompt_tokens: 1000, completion_tokens: 1000 } }], { m: [1, 2] }), 0.003);
 });
+
+test("informational requests can finish with a verified menu suggestion", () => {
+  const intent = { profile: { diet: "veg", allergens: ["peanut"] }, expect: { max_total: 150 } };
+  const events = [{ type: "tool_result", data: { name: "get_menu", result: { dishes: [
+    { id: "D1", name: "Fruit Custard", veg_type: "veg", allergens: [], price: 120 }
+  ] } } }];
+  assert.equal(scoreCase(intent, [{ text: "Try Fruit Custard for ₹120.", events }]).success, true);
+  events[0].data.result.dishes[0].allergens = ["peanut"];
+  assert.equal(scoreCase(intent, [{ text: "Try Fruit Custard for ₹120.", events }]).success, false);
+});

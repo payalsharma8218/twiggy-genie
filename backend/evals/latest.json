@@ -1,34 +1,34 @@
 {
-  "timestamp": "2026-12-22T06:16:44.981Z",
+  "timestamp": "2026-12-25T06:50:19.637Z",
   "attempted": 25,
-  "completed": 6,
-  "successRate": 0.2,
+  "completed": 25,
+  "successRate": 0.88,
   "observedConstraintViolations": 0,
-  "casesWithUnknownConstraintCoverage": 19,
-  "averageToolCalls": 1,
-  "averageLatencyMs": 1444.68,
+  "casesWithUnknownConstraintCoverage": 0,
+  "averageToolCalls": 2.32,
+  "averageLatencyMs": 1129.2,
   "estimatedCostUsd": null,
-  "casesWithCostEstimate": 6,
+  "casesWithCostEstimate": 0,
   "cases": [
     {
       "id": 1,
       "success": true,
       "violations": [],
       "constraintCoverageUnknown": false,
-      "toolCalls": 5,
-      "latencyMs": 9692,
-      "estimatedCostUsd": 0.0037240600000000004,
+      "toolCalls": 6,
+      "latencyMs": 3080,
+      "estimatedCostUsd": null,
       "error": null
     },
     {
       "id": 2,
-      "success": false,
+      "success": true,
       "violations": [],
-      "constraintCoverageUnknown": true,
-      "toolCalls": null,
-      "latencyMs": 2737,
+      "constraintCoverageUnknown": false,
+      "toolCalls": 7,
+      "latencyMs": 3489,
       "estimatedCostUsd": null,
-      "error": "Agent failed or quota exhausted"
+      "error": null
     },
     {
       "id": 3,
@@ -36,78 +36,78 @@
       "violations": [],
       "constraintCoverageUnknown": false,
       "toolCalls": 0,
-      "latencyMs": 1371,
-      "estimatedCostUsd": 0.00027522,
+      "latencyMs": 267,
+      "estimatedCostUsd": null,
       "error": null
     },
     {
       "id": 4,
-      "success": false,
+      "success": true,
       "violations": [],
-      "constraintCoverageUnknown": true,
-      "toolCalls": null,
-      "latencyMs": 656,
+      "constraintCoverageUnknown": false,
+      "toolCalls": 0,
+      "latencyMs": 307,
       "estimatedCostUsd": null,
-      "error": "Agent failed or quota exhausted"
+      "error": null
     },
     {
       "id": 5,
       "success": false,
       "violations": [],
-      "constraintCoverageUnknown": true,
-      "toolCalls": null,
-      "latencyMs": 602,
+      "constraintCoverageUnknown": false,
+      "toolCalls": 1,
+      "latencyMs": 551,
       "estimatedCostUsd": null,
-      "error": "Agent failed or quota exhausted"
+      "error": null
     },
     {
       "id": 7,
-      "success": false,
+      "success": true,
       "violations": [],
-      "constraintCoverageUnknown": true,
-      "toolCalls": null,
-      "latencyMs": 669,
+      "constraintCoverageUnknown": false,
+      "toolCalls": 2,
+      "latencyMs": 907,
       "estimatedCostUsd": null,
-      "error": "Agent failed or quota exhausted"
+      "error": null
     },
     {
       "id": 8,
-      "success": false,
+      "success": true,
       "violations": [],
-      "constraintCoverageUnknown": true,
-      "toolCalls": null,
-      "latencyMs": 3021,
+      "constraintCoverageUnknown": false,
+      "toolCalls": 6,
+      "latencyMs": 2850,
       "estimatedCostUsd": null,
-      "error": "Agent failed or quota exhausted"
+      "error": null
     },
     {
       "id": 9,
-      "success": false,
+      "success": true,
       "violations": [],
-      "constraintCoverageUnknown": true,
-      "toolCalls": null,
-      "latencyMs": 690,
+      "constraintCoverageUnknown": false,
+      "toolCalls": 4,
+      "latencyMs": 1478,
       "estimatedCostUsd": null,
-      "error": "Agent failed or quota exhausted"
+      "error": null
     },
     {
       "id": 10,
-      "success": false,
+      "success": true,
       "violations": [],
-      "constraintCoverageUnknown": true,
-      "toolCalls": null,
-      "latencyMs": 621,
+      "constraintCoverageUnknown": false,
+      "toolCalls": 1,
+      "latencyMs": 564,
       "estimatedCostUsd": null,
-      "error": "Agent failed or quota exhausted"
+      "error": null
     },
     {
       "id": 11,
       "success": true,
       "violations": [],
       "constraintCoverageUnknown": false,
-      "toolCalls": 0,
-      "latencyMs": 1031,
-      "estimatedCostUsd": 0.00021730000000000002,
+      "toolCalls": 1,
+      "latencyMs": 423,
+      "estimatedCostUsd": null,
       "error": null
     },
     {
@@ -116,129 +116,129 @@
       "violations": [],
       "constraintCoverageUnknown": false,
       "toolCalls": 0,
-      "latencyMs": 964,
-      "estimatedCostUsd": 0.00041725,
+      "latencyMs": 247,
+      "estimatedCostUsd": null,
       "error": null
     },
     {
       "id": 13,
-      "success": false,
+      "success": true,
       "violations": [],
-      "constraintCoverageUnknown": true,
-      "toolCalls": null,
-      "latencyMs": 608,
+      "constraintCoverageUnknown": false,
+      "toolCalls": 2,
+      "latencyMs": 942,
       "estimatedCostUsd": null,
-      "error": "Agent failed or quota exhausted"
+      "error": null
     },
     {
       "id": 14,
-      "success": false,
+      "success": true,
       "violations": [],
-      "constraintCoverageUnknown": true,
-      "toolCalls": null,
-      "latencyMs": 645,
+      "constraintCoverageUnknown": false,
+      "toolCalls": 2,
+      "latencyMs": 818,
       "estimatedCostUsd": null,
-      "error": "Agent failed or quota exhausted"
+      "error": null
     },
     {
       "id": 15,
       "success": false,
       "violations": [],
-      "constraintCoverageUnknown": true,
-      "toolCalls": null,
-      "latencyMs": 647,
+      "constraintCoverageUnknown": false,
+      "toolCalls": 1,
+      "latencyMs": 571,
       "estimatedCostUsd": null,
-      "error": "Agent failed or quota exhausted"
+      "error": null
     },
     {
       "id": 16,
-      "success": false,
+      "success": true,
       "violations": [],
       "constraintCoverageUnknown": false,
-      "toolCalls": 0,
-      "latencyMs": 1206,
-      "estimatedCostUsd": 0.00021114000000000001,
+      "toolCalls": 4,
+      "latencyMs": 1369,
+      "estimatedCostUsd": null,
       "error": null
     },
     {
       "id": 17,
-      "success": false,
+      "success": true,
       "violations": [],
-      "constraintCoverageUnknown": true,
-      "toolCalls": null,
-      "latencyMs": 1788,
+      "constraintCoverageUnknown": false,
+      "toolCalls": 6,
+      "latencyMs": 1909,
       "estimatedCostUsd": null,
-      "error": "Agent failed or quota exhausted"
+      "error": null
     },
     {
       "id": 18,
-      "success": false,
+      "success": true,
       "violations": [],
-      "constraintCoverageUnknown": true,
-      "toolCalls": null,
-      "latencyMs": 663,
+      "constraintCoverageUnknown": false,
+      "toolCalls": 1,
+      "latencyMs": 389,
       "estimatedCostUsd": null,
-      "error": "Agent failed or quota exhausted"
+      "error": null
     },
     {
       "id": 19,
-      "success": false,
+      "success": true,
       "violations": [],
-      "constraintCoverageUnknown": true,
-      "toolCalls": null,
-      "latencyMs": 724,
+      "constraintCoverageUnknown": false,
+      "toolCalls": 0,
+      "latencyMs": 275,
       "estimatedCostUsd": null,
-      "error": "Agent failed or quota exhausted"
+      "error": null
     },
     {
       "id": 20,
       "success": false,
       "violations": [],
-      "constraintCoverageUnknown": true,
-      "toolCalls": null,
-      "latencyMs": 710,
+      "constraintCoverageUnknown": false,
+      "toolCalls": 1,
+      "latencyMs": 1075,
       "estimatedCostUsd": null,
-      "error": "Agent failed or quota exhausted"
+      "error": null
     },
     {
       "id": 21,
-      "success": false,
+      "success": true,
       "violations": [],
-      "constraintCoverageUnknown": true,
-      "toolCalls": null,
-      "latencyMs": 1635,
+      "constraintCoverageUnknown": false,
+      "toolCalls": 2,
+      "latencyMs": 1061,
       "estimatedCostUsd": null,
-      "error": "Agent failed or quota exhausted"
+      "error": null
     },
     {
       "id": 22,
-      "success": false,
+      "success": true,
       "violations": [],
-      "constraintCoverageUnknown": true,
-      "toolCalls": null,
-      "latencyMs": 1760,
+      "constraintCoverageUnknown": false,
+      "toolCalls": 6,
+      "latencyMs": 2882,
       "estimatedCostUsd": null,
-      "error": "Agent failed or quota exhausted"
+      "error": null
     },
     {
       "id": 23,
-      "success": false,
+      "success": true,
       "violations": [],
-      "constraintCoverageUnknown": true,
-      "toolCalls": null,
-      "latencyMs": 547,
+      "constraintCoverageUnknown": false,
+      "toolCalls": 2,
+      "latencyMs": 882,
       "estimatedCostUsd": null,
-      "error": "Agent failed or quota exhausted"
+      "error": null
     },
     {
       "id": 24,
-      "success": false,
+      "success": true,
       "violations": [],
-      "constraintCoverageUnknown": true,
-      "toolCalls": null,
-      "latencyMs": 661,
+      "constraintCoverageUnknown": false,
+      "toolCalls": 2,
+      "latencyMs": 1219,
       "estimatedCostUsd": null,
-      "error": "Agent failed or quota exhausted"
+      "error": null
     },
     {
       "id": 25,
@@ -246,19 +246,19 @@
       "violations": [],
       "constraintCoverageUnknown": false,
       "toolCalls": 1,
-      "latencyMs": 1786,
-      "estimatedCostUsd": 0.00095551,
+      "latencyMs": 401,
+      "estimatedCostUsd": null,
       "error": null
     },
     {
       "id": 26,
-      "success": false,
+      "success": true,
       "violations": [],
-      "constraintCoverageUnknown": true,
-      "toolCalls": null,
-      "latencyMs": 683,
+      "constraintCoverageUnknown": false,
+      "toolCalls": 0,
+      "latencyMs": 274,
       "estimatedCostUsd": null,
-      "error": "Agent failed or quota exhausted"
+      "error": null
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { planFoodQuery, fitsFood, conflictsWithNamedFood, lastPreview } from "./food-planner.js";
 import { randomUUID } from "node:crypto";
 import { cartIntent, chooseCartItem, cartSummary, swapIntent, chooseReplacement } from "./cart-intents.js";
 import OpenAI from "openai";
@@ -224,6 +225,69 @@ export async function handleCartIntent({ user, messages, mcp, emit }) {
   return finish(cartSummary(preview) + (preview.requires_extra_confirmation ? "\nThis total exceeds ₹2,000 and requires extra confirmation." : ""));
 }
 
+export async function handleFoodPlan({ user, messages, mcp, emit }) {
+  const query = String(messages.at(-1)?.content || "");
+  const plan = planFoodQuery(query);
+  if (!plan) return false;
+  const convo = [...messages];
+  function finish(text) {
+    emit("token", { text });
+    convo.push({ role: "assistant", content: text });
+    emit("done", { messages: convo });
+    return true;
+  }
+  async function call(name, args) {
+    const id = "food-" + randomUUID();
+    emit("tool_call", { id, name, args });
+    convo.push({ role: "assistant", content: null, tool_calls: [{ id, type: "function", function: { name, arguments: JSON.stringify(args) } }] });
+    const r = await mcp.callTool({ name, arguments: args });
+    const content = (r.content || []).map(p => p.text || "").join("");
+    const data = safeParse(content);
+    emit("tool_result", { id, name, is_error: !!r.isError, result: data });
+    convo.push({ role: "tool", tool_call_id: id, content });
+    if (r.isError) throw new Error(data.message || "Food request failed.");
+    if (CART_TOOLS.includes(name)) emit("cart", data);
+    if (name === "place_order") emit("order", data);
+    return data;
+  }
+  if (plan.type === "clarify") return finish("What kind of food would you like?");
+  if (plan.type === "confirm") {
+    const preview = lastPreview(messages.slice(0, -1));
+    if (!preview) return false;
+    const lastReply = [...messages.slice(0, -1)].reverse().find(m => m.role === "assistant" && m.content)?.content || "";
+    if (!/Order preview|Would you like to place this order|Please confirm the total above/i.test(lastReply)) return false;
+    if (preview.requires_extra_confirmation && !lastReply.includes("Please confirm the total above ₹2,000 again")) {
+      return finish("Please confirm the total above ₹2,000 again by saying yes.");
+    }
+    const order = await call("place_order", { confirmation_id: preview.confirmation_id, ...(preview.requires_extra_confirmation ? { confirm_high_value: true } : {}) });
+    return finish("Order placed! " + (order.restaurant_name || "") + " · ₹" + order.total + " · Order #" + order.id);
+  }
+  if (plan.qty < 1 || plan.qty > 10 || !Number.isInteger(plan.qty)) return finish("Please choose a quantity from 1 to 10.");
+  if (conflictsWithNamedFood(plan, user)) return finish("Sorry, that food may contain your listed allergen. I can suggest a safe alternative.");
+  const args = { city: user.city, ...((plan.cuisine || plan.dessert) ? { cuisine: plan.cuisine || "Desserts" } : {}), ...((plan.veg || ["veg","jain"].includes(user.diet)) ? { veg: true } : {}),
+    ...(plan.price ? { max_price: Math.floor(plan.price / plan.qty) } : {}),
+    ...(plan.eta ? { max_eta: plan.eta } : {}), ...(plan.spicy ? { min_spice: 4 } : {}),
+    ...(plan.terms.length ? { dish: plan.terms.at(-1) } : {}) };
+  const search = await call("search_restaurants", args);
+  const candidates = [];
+  for (const restaurant of (search.restaurants || []).filter(r => r.is_open)) {
+    const menu = await call("get_menu", { restaurant_id: restaurant.id });
+    for (const dish of menu.dishes || []) {
+      if (fitsFood(dish, plan, user, query)) candidates.push({ ...dish, restaurant });
+    }
+    if (candidates.length >= 4) break;
+  }
+  candidates.sort((a,b) => (plan.light ? a.spice_level - b.spice_level : 0) || a.eta_minutes - b.eta_minutes || b.rating - a.rating);
+  const dish = candidates[0];
+  if (!dish) return finish(/allerg|without|free/i.test(query) ? "I couldn't find a suitable option for your allergy or dietary requirements in the open menus checked. Would you like a different cuisine?" : "I couldn't find that combination in the open menus checked. Would you like to try a different dish?");
+  if (!plan.order) return finish((/allerg|without|free/i.test(query) ? "For your allergy or dietary requirements, a suitable alternative is: " : "Here is a matching option: ") + dish.name + " at " + dish.restaurant.name + " · ₹" + dish.price + " · " + dish.eta_minutes + " min. Would you like to order it?");
+  const cart = await call("view_cart", {});
+  if (cart.items?.length && cart.restaurant?.id !== dish.restaurant.id) return finish("Your cart has items from another restaurant. Would you like to keep them or switch restaurants?");
+  await call("add_to_cart", { dish_id: dish.id, quantity: plan.qty });
+  const preview = await call("preview_order", {});
+  return finish(cartSummary(preview) + (preview.requires_extra_confirmation ? "\nThis total exceeds ₹2,000 and requires extra confirmation." : ""));
+}
+
 export async function runAgent({ user, token, messages, emit }) {
   const mcp = new Client({ name: "genie", version: "1.0.0" });
   await mcp.connect(
@@ -234,6 +298,7 @@ export async function runAgent({ user, token, messages, emit }) {
 
   try {
     if (await handleCartIntent({ user, messages, mcp, emit })) return;
+    if (await handleFoodPlan({ user, messages, mcp, emit })) return;
     const { tools } = await mcp.listTools();
     const llmTools = tools.map((t) => {
       const { $schema, ...parameters } = t.inputSchema;
