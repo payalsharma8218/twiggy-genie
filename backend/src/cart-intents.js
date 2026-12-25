@@ -5,7 +5,7 @@ const quantityOf = text => quantities[text] ?? (/^\d+$/.test(text) ? Number(text
 export function cartIntent(text, previousAssistant = "") {
   const q = normalize(text);
   if (/^(?:show|view|display)(?: me)?(?: my| the| current| my current| the current)? (?:cart|basket)$/.test(q)) return { type: "view" };
-  if (/^(?:keep|leave) (?:both |all |the )?(?:original )?(?:items|dishes|cart)(?: unchanged)?$/.test(q)) return { type: "view" };
+  if (/^(?:keep|leave) (?:(?:both|all|the|my|my current|the current|current|original|my original) )?(?:items|dishes|cart)(?: unchanged)?$/.test(q)) return { type: "view" };
   const amount = "(one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+)";
   let match = new RegExp("^(?:make|set|change) (?:it|that|the quantity) (?:to )?" + amount + "$").exec(q);
   if (match) return { type: "edit", quantity: quantityOf(match[1]), target: "" };

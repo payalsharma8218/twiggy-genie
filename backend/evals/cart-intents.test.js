@@ -17,3 +17,8 @@ test("ambiguous items require a choice", () => {
 test("summary includes total and asks for confirmation", () => {
   assert.match(cartSummary({ items: [], total: 250 }), /₹250[\s\S]*\?/);
 });
+
+test("keeping the current cart only views it", () => {
+  assert.deepEqual(cartIntent("Keep my current cart"), { type: "view" });
+  assert.deepEqual(cartIntent("Keep my cart"), { type: "view" });
+});
