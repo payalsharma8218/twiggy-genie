@@ -61,20 +61,34 @@ const safeParse = (t) => {
   }
 };
 
-// Send menu rows with a shared column list to reduce repeated tokens.
+// Bound data sent to the model. Full tool results still go to the UI.
 function compactToolText(name, parsed, original) {
-  if (name !== "get_menu" || !parsed || !Array.isArray(parsed.dishes)) return original;
-  const columns = ["id", "name", "veg_type", "jain_friendly", "spice_level", "allergens", "price", "rating", "eta_minutes"];
-  return JSON.stringify({
-    restaurant: parsed.restaurant,
-    columns,
-    dishes: parsed.dishes.map((dish) => columns.map((key) => dish[key] ?? null)),
-  });
+  if (!parsed || typeof parsed !== "object") return String(original).slice(0, 1800);
+  if (name === "get_menu" && Array.isArray(parsed.dishes)) {
+    const columns = ["id", "name", "veg_type", "jain_friendly", "spice_level", "allergens", "price", "eta_minutes"];
+    const r = parsed.restaurant || {};
+    return JSON.stringify({
+      restaurant: { id: r.id, name: r.name, is_open: r.is_open },
+      columns, total_dishes: parsed.dishes.length,
+      dishes: parsed.dishes.slice(0, 10).map(d => columns.map(k => d[k] ?? null))
+    });
+  }
+  if (name === "search_restaurants" && Array.isArray(parsed.restaurants)) {
+    return JSON.stringify({ restaurants: parsed.restaurants.slice(0, 8).map(r => ({
+      id: r.id, name: r.name, is_open: r.is_open, min_price: r.min_price,
+      eta_minutes: r.eta_minutes, rating: r.rating, cuisine: r.cuisine
+    })) });
+  }
+  return original.length <= 2500 ? original : JSON.stringify({ message: "Result too large; request a narrower search." });
 }
 
+// Keep complete tool exchanges in the session for cart confirmation, while
+// sending only conversational text to the model on subsequent turns.
 function recentMessages(messages) {
-  const starts = messages.flatMap((message, index) => message.role === "user" ? [index] : []);
-  return starts.length > 3 ? messages.slice(starts[starts.length - 3]) : messages;
+  const plain = messages.filter(m => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
+    .map(m => ({ role: m.role, content: m.content.slice(0, 1200) }));
+  const starts = plain.flatMap((m, i) => m.role === "user" ? [i] : []);
+  return starts.length > 3 ? plain.slice(starts[starts.length - 3]) : plain;
 }
 
 export const isToolArgumentError = error => (error?.status == null || error.status === 400) && /failed to parse tool call arguments as JSON/i.test(String(error?.message || ""));
