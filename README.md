@@ -12,6 +12,10 @@ Twiggy Genie is a food-ordering demo with a commerce API, a Streamable HTTP MCP 
 - Food Mood Finder for browsing spicy, budget, quick and vegetarian options without an AI call
 - Optional voice dictation and read-aloud in supported browsers. Dictation requires microphone permission and may use the browser speech service. Review the text before sending.
 
+### Hinglish food requests
+
+Genie recognizes common Roman Hindi phrases such as “300 rupaye ke andar teekha shakahari khana mangao” and “do dosa mangao”. Budget, delivery time and dietary filters use the same food planner as English requests. Phrase coverage is limited and ambiguous requests may need clarification.
+
 ## Run locally
 
 Use Node.js 22 or newer and MongoDB. From the repository root:

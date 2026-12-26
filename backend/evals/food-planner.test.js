@@ -19,3 +19,17 @@ test("does not reuse a preview after cart changes", () => {
  assert.ok(lastPreview(m));
  assert.equal(lastPreview([...m,{role:"assistant",tool_calls:[{id:"a",function:{name:"add_to_cart"}}]},{role:"tool",tool_call_id:"a",content:"{}"}]),null);
 });
+
+test("Hinglish requests retain budget, time and dietary constraints", () => {
+  const p = planFoodQuery("300 rupaye ke andar teekha shakahari khana mangao 30 minute mein bina moongfali");
+  assert.equal(p.order, true);
+  assert.equal(p.price, 300);
+  assert.equal(p.eta, 30);
+  assert.equal(p.spicy, true);
+  assert.equal(p.veg, true);
+  const dish = {name:"Dosa", veg_type:"veg", spice_level:4, price:100, eta_minutes:20, allergens:["peanut"]};
+  assert.equal(fitsFood(dish, p, {diet:"veg", allergens:[]}, "bina moongfali"), false);
+});
+test("Hinglish quantities are retained", () => {
+  assert.equal(planFoodQuery("do dosa mangao").qty, 2);
+});

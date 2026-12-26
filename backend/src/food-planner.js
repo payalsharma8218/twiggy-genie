@@ -6,8 +6,22 @@ const desserts = /\b(kheer|halwa|jalebi|rasmalai|custard|jamun|pudding|ice cream
 const numbers = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 const aliases = { shellfish: ["prawn","shrimp","crab","lobster"], egg: ["egg"], peanut: ["peanut","groundnut"], dairy: ["milk","paneer","cream","cheese","butter","yogurt","curd","ghee"], gluten: ["wheat","flour","bread","naan","roti"], soy: ["soy","soya","tofu"] };
 const canonical = s => String(s).toLowerCase().replace(/[\s-]+/g, "_").replace(/s$/, "");
+// Normalize common Roman Hindi food requests before applying the same filters.
+export function normalizeFoodText(query) {
+  return String(query || "").toLowerCase()
+    .replace(/\b(?:bina|without)\s+(?:moongfali|mungfali|mumphali)\b/g, "without peanut")
+    .replace(/\b(?:moongfali|mungfali|mumphali)\s+ke bina\b/g, "without peanut")
+    .replace(/\b(\d+)\s*(?:rupaye|rupay|rs)?\s*ke (?:andar|neeche)\b/g, "under $1")
+    .replace(/\b(\d+)\s*(?:minutes?|mins?|minute)\s*(?:mein|me)\b/g, "$1 minutes")
+    .replace(/\b(?:mangao|mangwao|mangwana|mangwanaa)\b/g, "order")
+    .replace(/\b(?:teekha|tikha|teekhi|tikhha)\b/g, "spicy")
+    .replace(/\b(?:shakahari|shakaharii)\b/g, "vegetarian")
+    .replace(/\bkhana\b/g, "food")
+    .replace(/\b(?:do|teen)\b(?=\s+(?:dosa|idli|biryani|roti|naan|thali)\b)/g, n => n === "do" ? "two" : "three");
+}
+
 export function planFoodQuery(query) {
-  const q = String(query || "").toLowerCase();
+  const q = normalizeFoodText(query);
   if (/^(yes|confirm|place (?:it|the order)|haan|ha|ok|okay)[.! ]*$/.test(q.trim())) return { type: "confirm" };
   if (/\b(swap|replace|remove|change|make it|show my cart|track|cancel)\b/.test(q)) return null;
   if (/^(something nice|order food|food|hungry|surprise me)[.! ]*$/.test(q.trim())) return { type: "clarify" };
@@ -18,7 +32,7 @@ export function planFoodQuery(query) {
   if (!terms.length && !generic) return null;
   const price = /(?:under|below|budget(?: of)?|₹|rs\.?)\s*₹?\s*(\d+)/i.exec(q);
   const eta = /(\d+)\s*(?:minutes?|mins?)\b/.exec(q);
-  const quantity = /\bfor (two|three|four|\d+)\b/.exec(q) || /\b(?:order|get me)\s+(\d+|two|three|four|five|six|seven|eight|nine|ten)\b/.exec(q);
+  const quantity = /\bfor (two|three|four|\d+)\b/.exec(q) || /\b(?:order|get me)\s+(\d+|two|three|four|five|six|seven|eight|nine|ten)\b/.exec(q) || /\b(two|three)\s+(?:dosa|idli|biryani|roti|naan|thali)\b/.exec(q);
   const qty = quantity ? (numbers[quantity[1]] || Number(quantity[1])) : 1;
   const cuisine = cuisines.find(c => new RegExp("\\b" + c.toLowerCase() + "\\b").test(q));
   return { type: "food", terms: [...new Set(terms)], dessert, qty, cuisine,
@@ -28,6 +42,7 @@ export function planFoodQuery(query) {
     price: price ? Number(price[1]) : null, eta: eta ? Number(eta[1]) : null };
 }
 export function fitsFood(dish, plan, user, query) {
+  query = normalizeFoodText(query);
   if ((plan.veg || ["veg","jain"].includes(user.diet)) && dish.veg_type !== "veg") return false;
   if ((plan.jain || user.diet === "jain") && !dish.jain_friendly) return false;
   if (user.diet === "eggetarian" && dish.veg_type === "nonveg") return false;
