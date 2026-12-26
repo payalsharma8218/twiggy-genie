@@ -25,7 +25,7 @@ cd backend
 npm ci
 ```
 
-Create `backend/.env` with your own values for `MONGODB_URI`, `JWT_SECRET` and `GROQ_API_KEY`. Optional settings include `PORT` (default 4000), `GROQ_MODEL` and `GROQ_FALLBACK_MODEL`.
+The `backend/.env.example` file lists non-sensitive application defaults. Create `backend/.env` for your local settings. The application also requires `MONGODB_URI`, `JWT_SECRET` and `GROQ_API_KEY` from your own environment. Optional settings include `PORT` (default 4000), `GROQ_MODEL` and `GROQ_FALLBACK_MODEL`.
 
 Seed a **fresh development database** with the supplied catalogue. The seed script replaces existing restaurant and dish records.
 
@@ -74,7 +74,7 @@ Three cases failed to find a matching available dish for paneer biryani in Pune,
 - 15 unit tests passed.
 - The MCP client connected over Streamable HTTP, listed nine tools and retrieved a restaurant menu.
 - A spicy vegetarian request reached an order preview.
- ## Tests
+## Tests
 
 ```powershell
 cd backend
@@ -85,3 +85,21 @@ npm test
 
 The Node service serves the frontend and API together. From the repository root, use `npm ci --prefix backend` to build and `node backend/src/server.js` to start. Supply the environment values through the hosting provider. The `android` directory contains a WebView companion project and a GitHub Actions APK build workflow.
 
+
+
+## Test login
+
+Open the local or live website and sign up with a test account, then log in using that account. Each account has its own profile and cart. For MCP evaluation, use the fresh test-user token endpoint shown in the MCP section.
+
+## Feature status
+
+- Implemented — catalogue search, profiles, carts, previews, order placement, cancellation and simulated tracking.
+- Implemented — web chat, live cart, Food Mood Finder and basic Hinglish phrase recognition.
+- Limited — voice input depends on browser support. Model-backed chat depends on available Groq quota. Hinglish support covers a limited set of phrases.
+- Evaluation — the recorded 25-intent run passed 22 cases. See the evaluation reports for limitations.
+
+## AI usage log
+
+- AI assistance was used during implementation of the commerce API, MCP integration and Genie interface.
+- AI assistance also helped diagnose chat response-size issues, improve cart handling and add Hinglish parsing and tests.
+- The project owner ran the GitHub push and Render deployment steps with guidance. Review the code and be prepared to explain the implementation during the walkthrough.
