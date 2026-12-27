@@ -22,3 +22,10 @@ test("keeping the current cart only views it", () => {
   assert.deepEqual(cartIntent("Keep my current cart"), { type: "view" });
   assert.deepEqual(cartIntent("Keep my cart"), { type: "view" });
 });
+
+test("viewing a cart does not request order confirmation", () => {
+  const summary = cartSummary({ restaurant: { name: "Test Kitchen" }, items: [{ name: "Dosa", quantity: 2, line_total: 200 }], total: 200 }, { preview: false });
+  assert.match(summary, /^Current cart/);
+  assert.match(summary, /Dosa × 2/);
+  assert.doesNotMatch(summary, /place this order|Order preview/);
+});

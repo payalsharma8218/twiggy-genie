@@ -28,14 +28,14 @@ export function chooseCartItem(items, target) {
   return matches.length === 1 ? matches[0] : null;
 }
 
-export function cartSummary(cart) {
+export function cartSummary(cart, { preview = true } = {}) {
   return [
-    "Order preview",
+    preview ? "Order preview" : "Current cart",
     cart.restaurant?.name || "",
     ...(cart.items || []).map(item => item.name + " × " + item.quantity + " · ₹" + item.line_total),
     "Total ₹" + cart.total,
     ...(cart.eta_minutes != null ? ["Estimated delivery: " + cart.eta_minutes + " min"] : []),
-    "Would you like to place this order?"
+    ...(preview ? ["Would you like to place this order?"] : [])
   ].filter(Boolean).join("\n");
 }
 export function swapIntent(text) {

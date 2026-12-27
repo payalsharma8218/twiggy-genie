@@ -111,7 +111,7 @@ async function finishReadTool(name, { mcp, convo, emit }) {
   convo.push({ role: "tool", tool_call_id: id, content });
   if (name === "view_cart") emit("cart", data);
   const reply = data.items?.length ? (name === "view_cart"
-    ? cartSummary(data).replace("\nWould you like to place this order?", "") : cartSummary(data)) : "Your cart is empty.";
+    ? cartSummary(data, { preview: false }) : cartSummary(data)) : "Your cart is empty.";
   const summary = reply + (data.requires_extra_confirmation ? "\nThis total exceeds ₹2,000 and requires extra confirmation." : "");
   emit("token", { text: summary });
   convo.push({ role: "assistant", content: summary });
@@ -208,7 +208,7 @@ export async function handleCartIntent({ user, messages, mcp, emit }) {
   const cart = await call("view_cart", {});
   if (intent.type === "view") {
     if (!cart.items?.length) return finish("Your cart is empty.");
-    return finish(cartSummary(cart).replace("\nWould you like to place this order?", ""));
+    return finish(cartSummary(cart, { preview: false }));
   }
   if (!cart.items?.length) return finish("Your cart is empty. What would you like to add?");
   if (intent.type === "edit" && (!Number.isInteger(intent.quantity) || intent.quantity < 0 || intent.quantity > 10)) {
